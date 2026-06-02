@@ -1,0 +1,752 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{polish}
+\setotherlanguage{english}
+
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Courier New}
+
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{unicode-math}
+\setmathfont{STIX Two Math}
+
+\usepackage{geometry}
+\geometry{top=2.0cm,bottom=2.0cm,left=2.25cm,right=2.25cm}
+
+\usepackage{setspace}
+\setstretch{1.03}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em plus 0.08em minus 0.08em}
+\setlength{\abovedisplayskip}{0.45em plus 0.1em minus 0.1em}
+\setlength{\belowdisplayskip}{0.45em plus 0.1em minus 0.1em}
+\setlength{\abovedisplayshortskip}{0.25em plus 0.1em minus 0.1em}
+\setlength{\belowdisplayshortskip}{0.25em plus 0.1em minus 0.1em}
+\emergencystretch=2em
+\sloppy
+
+\usepackage{graphicx}
+\graphicspath{{media/}}
+\usepackage{float}
+\usepackage{caption}
+\setlength{\textfloatsep}{0.7em plus 0.1em minus 0.1em}
+\setlength{\floatsep}{0.7em plus 0.1em minus 0.1em}
+\setlength{\intextsep}{0.7em plus 0.1em minus 0.1em}
+\DeclareCaptionLabelFormat{rys}{Rys. #2}
+\DeclareCaptionLabelFormat{tab}{Tabela #2}
+\captionsetup{
+  font=small,
+  justification=centering,
+  labelfont=bf,
+  labelsep=period
+}
+\captionsetup[figure]{labelformat=rys}
+\captionsetup[table]{labelformat=tab}
+
+\usepackage{booktabs,array,longtable}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.1cm}
+\setlist[description]{leftmargin=1.15cm,labelsep=0.25cm,font=\normalfont\bfseries}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.0ex plus 0.2ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.9ex plus 0.2ex}{0.4ex}
+\titlespacing*{\subsubsection}{0pt}{0.8ex plus 0.2ex}{0.35ex}
+
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  citecolor=black,
+  pdftitle={Sprawozdanie z projektu specjalnościowego},
+  pdfauthor={Mikita Kavaliou, Uladzislau Belmach}
+}
+
+\renewcommand\thesection{\arabic{section}.}
+\renewcommand\thesubsection{\arabic{section}.\arabic{subsection}.}
+\renewcommand\thesubsubsection{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}.}
+
+\newcommand{\reportfigure}[3][\linewidth]{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=#1]{#2}
+  \caption{#3}
+  \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\includegraphics[width=0.82\textwidth]{extracted-000.jpg}
+
+\vspace{1.6cm}
+{\Large\bfseries SPRAWOZDANIE Z PROJEKTU SPECJALNOŚCIOWEGO\par}
+\vspace{0.25cm}
+{\large Matematyka studia licencjackie\par}
+
+\vspace{2.0cm}
+{\large\bfseries Tytuł projektu:\par}
+\vspace{0.3cm}
+{\Large Modelowanie i prognozowanie szeregów czasowych\\
+ze zmiennością cykliczną\par}
+
+\vspace{1.8cm}
+\begin{flushleft}
+\large
+\textbf{Autorzy:} Mikita Kavaliou, nr indeksu 201333, Matematyka -- studia I stopnia;\\
+Uladzislau Belmach, nr indeksu 201850, Matematyka -- studia I stopnia
+\end{flushleft}
+
+\vspace{1.2cm}
+\begin{flushleft}
+\large
+\textbf{Opiekun projektu:} dr inż. Krzysztof Świetlik
+\end{flushleft}
+
+\vfill
+{\large Gdańsk, 2026\par}
+\end{titlepage}
+
+\section{Cel projektu}
+
+Celem głównym projektu jest porównanie skuteczności czterech wybranych metod modelowania
+szeregów czasowych ze zmiennością cykliczną na rzeczywistym, miesięcznym szeregu indeksu
+wolumenu sprzedaży detalicznej w Polsce (NACE Rev. 2, sekcja G47) w okresie styczeń 2010 --
+grudzień 2024.
+
+Cel ten został rozłożony na następujące cele szczegółowe:
+
+\begin{description}
+\item[C1.] Przedstawienie podstaw teoretycznych analizy szeregów czasowych (składowe szeregu,
+stacjonarność, autokorelacja, dekompozycja).
+\item[C2.] Sformalizowane omówienie czterech klas modeli prognostycznych: regresji wieloczynnikowej z
+sezonowymi zmiennymi zero-jedynkowymi, regresji harmonicznej z funkcjami sinus i cosinus, modelu
+wygładzania wykładniczego Holta--Wintersa oraz modelu \(SARIMA(1,1,2)(1,1,1)_{12}\).
+\item[C3.] Wykonanie analizy empirycznej: dekompozycji szeregu, badania autokorelacji oraz testów
+stacjonarności (ADF, KPSS).
+\item[C4.] Estymacja modeli na zbiorze treningowym oraz ocena reszt.
+\item[C5.] Wyznaczenie prognoz ex-post na horyzoncie 12 miesięcy oraz porównanie ich za pomocą miar
+MAE, RMSE i MAPE.
+\item[C6.] Sformułowanie wniosków merytorycznych dotyczących dynamiki polskiego handlu detalicznego
+oraz wniosków metodycznych dotyczących wyboru modelu prognostycznego.
+\end{description}
+
+Praca dotyczy szeregu, który charakteryzuje się wyraźną sezonowością roczną (rozumianą jako
+regularny, powtarzalny wzorzec zmian w czasie). Pojęcie zmienności cyklicznej w pracy jest używane
+w szerszym znaczeniu jako powtarzalność zmian w czasie i nie jest utożsamiane z pełnym cyklem
+koniunkturalnym, którego okres jest zwykle dłuższy niż rok.
+
+\section{Opis projektu}
+
+\subsection{Streszczenie i przedmiot analizy}
+
+Analiza obejmuje miesięczny indeks wolumenu sprzedaży detalicznej w Polsce w sekcji G47 według
+klasyfikacji NACE Rev. 2, w okresie od stycznia 2010 do grudnia 2024 roku, pozyskany z bazy Eurostatu
+(sygnatura sts\_trtu\_m, dane niewyrównane sezonowo, indeks o podstawie 2021 = 100). Po analizie
+struktury szeregu oraz testach stacjonarności (rozszerzony test Dickeya--Fullera oraz test KPSS)
+oszacowano cztery modele konkurencyjne: (i) regresję liniową trendu z miesięcznymi zmiennymi
+zero-jedynkowymi, (ii) regresję z deterministycznymi funkcjami sinus i cosinus, (iii) wygładzanie
+wykładnicze Holta--Wintersa z multiplikatywną sezonowością oraz (iv) model
+\(SARIMA(1,1,2)(1,1,1)_{12}\), wybrany z małej siatki na podstawie kryterium informacyjnego Akaikego
+(AIC).
+
+Modele oceniono przy użyciu prognozy ex-post na 12-miesięcznym horyzoncie, obejmującym 2024
+rok, za pomocą miar MAE, RMSE i MAPE. Najniższe błędy prognozy uzyskał model regresji z
+sezonowymi zmiennymi zero-jedynkowymi (\(MAPE \approx 1{,}92\%\)), a wśród modeli stochastycznych
+model \(SARIMA(1,1,2)(1,1,1)_{12}\) (\(MAPE \approx 2{,}38\%\)). Wyniki potwierdzają silną sezonowość
+roczną oraz długookresowy trend rosnący w polskim handlu detalicznym, a także wskazują na
+użyteczność klasycznych metod regresyjnych w prognozowaniu krótkookresowym.
+
+\textit{Słowa kluczowe: szereg czasowy, sezonowość, cykliczność, dekompozycja, Holt-Winters,
+SARIMA, prognozowanie, sprzedaż detaliczna, Eurostat.}
+
+\subsection{Podstawy teoretyczne analizy szeregów czasowych}
+
+\subsubsection{Szereg czasowy i proces stochastyczny}
+
+Niech \((\Omega,\mathcal{F},P)\) będzie ustaloną przestrzenią probabilistyczną, a
+\(T \subseteq \mathbb{R}\) -- zbiorem indeksów czasu. Przez proces stochastyczny rozumiemy rodzinę
+zmiennych losowych \(\{Y_t:t\in T\}\), przy czym każda \(Y_t:\Omega\to\mathbb{R}\) jest mierzalna.
+Realizacja procesu -- to znaczy ciąg wartości, który faktycznie obserwujemy -- nazywamy szeregiem
+czasowym i oznaczamy \(\{y_t\}_{t=1}^{n}\). W praktyce ekonomicznej zbiór \(T\) jest dyskretny
+(np. pomiary miesięczne), natomiast indeks \(t\) reprezentuje moment obserwacji.
+
+Klasyczny model dekompozycji zakłada, że proces \(Y_t\) można przedstawić jako kombinację czterech
+komponentów: trendu \(T_t\), wahania sezonowego \(S_t\), wahania cyklicznego \(C_t\) oraz składnika
+nieregularnego (losowego) \(\varepsilon_t\). W praktyce wahania cykliczne i nieregularne często łączy
+się w jeden składnik resztowy.
+
+\[
+Y_t = T_t + S_t + C_t + \varepsilon_t \qquad \text{(model addytywny)}
+\]
+\[
+Y_t = T_t \cdot S_t \cdot C_t \cdot \varepsilon_t \qquad \text{(model multiplikatywny)}
+\]
+
+Wybór wariantu addytywnego lub multiplikatywnego zależy od tego, czy amplituda wahań sezonowych
+jest stała w czasie (model addytywny), czy też rośnie wraz ze wzrostem poziomu szeregu (model
+multiplikatywny). W tym drugim przypadku logarytmiczna transformacja sprowadza dekompozycję
+multiplikatywną do postaci addytywnej.
+
+\subsubsection{Składowe szeregu}
+
+Trend \(T_t\) reprezentuje długookresową tendencję rozwojową zjawiska, wynikającą z czynników
+strukturalnych (np. wzrost produktywności, zmiany demograficzne). Składowa sezonowa \(S_t\) to
+okresowe wahania o stałym okresie (zwykle 12 dla danych miesięcznych, 4 dla kwartalnych),
+wywołane powtarzalnymi czynnikami kalendarzowymi. Składowa cykliczna \(C_t\) obejmuje wahania
+o nieregularnym okresie wynikającym z cyklu koniunkturalnego (typowo 5--10 lat). Składnik
+nieregularny \(\varepsilon_t\) to część szeregu, której nie da się przypisać do żadnej z powyższych
+systematycznych składowych -- modeluje się go zwykle jako biały szum, czyli ciąg niezależnych
+zmiennych losowych o zerowej wartości oczekiwanej i stałej wariancji.
+
+\subsubsection{Stacjonarność}
+
+Proces \(\{Y_t\}\) nazywamy słabo stacjonarnym (stacjonarnym w sensie kowariancyjnym), jeżeli:
+
+\[
+\mathbb{E}(Y_t)=\mu,\qquad
+\operatorname{Var}(Y_t)=\sigma^2<\infty,\qquad
+\operatorname{Cov}(Y_t,Y_{t-h})=\gamma(h)
+\]
+
+to znaczy, gdy wartość oczekiwana i wariancja są stałe w czasie, a funkcja kowariancji zależy
+wyłącznie od opóźnienia \(h\). Stacjonarność jest fundamentalnym założeniem modeli klasy ARMA.
+W praktyce niestacjonarność rozpoznaje się najczęściej za pomocą wzrokowej oceny szeregu (obecność
+trendu lub sezonowości), wykresu autokorelacji oraz testów formalnych: rozszerzonego testu
+Dickeya--Fullera (ADF) o hipotezie zerowej \(H_0\): szereg ma pierwiastek jednostkowy (jest
+niestacjonarny) oraz testu KPSS (Kwiatkowski--Phillips--Schmidt--Shin) o hipotezie zerowej \(H_0\):
+szereg jest stacjonarny wokół trendu. Niestacjonarność wynikającą z obecności pierwiastka
+jednostkowego usuwa się przez różnicowanie zwykłe lub sezonowe.
+
+\[
+\Delta y_t = y_t-y_{t-1},\qquad \Delta_s y_t = y_t-y_{t-s}
+\]
+
+\subsubsection{Funkcje autokorelacji ACF i PACF}
+
+Funkcja autokorelacji \(\rho(h)\) procesu stacjonarnego określa zależność liniową między obserwacjami
+oddalonymi o \(h\) okresów:
+
+\[
+\rho(h)=\frac{\gamma(h)}{\gamma(0)}
+=\frac{\operatorname{Cov}(Y_t,Y_{t-h})}{\operatorname{Var}(Y_t)}
+\]
+
+Funkcja cząstkowej autokorelacji \(\alpha(h)\) mierzy korelację między \(Y_t\) i \(Y_{t-h}\) po
+wykluczeniu wpływu obserwacji pośrednich \(Y_{t-1},\ldots,Y_{t-h+1}\). Empiryczne wartości ACF i
+PACF są kluczowym narzędziem identyfikacji modelu: dla procesu \(MA(q)\) ACF urywa się po
+opóźnieniu \(q\), dla procesu \(AR(p)\) PACF urywa się po opóźnieniu \(p\).
+
+\subsubsection{Błędy prognoz}
+
+Jakość prognozy \(\widehat{y}_t\) względem rzeczywistej obserwacji \(y_t\) mierzy się najczęściej za
+pomocą trzech wskaźników:
+
+\[
+\mathrm{MAE}=\frac{1}{h}\sum_{i=1}^{h}|y_{n+i}-\widehat{y}_{n+i}|
+\]
+\[
+\mathrm{RMSE}=\sqrt{\frac{1}{h}\sum_{i=1}^{h}(y_{n+i}-\widehat{y}_{n+i})^2}
+\]
+\[
+\mathrm{MAPE}=\frac{100\%}{h}\sum_{i=1}^{h}
+\left|\frac{y_{n+i}-\widehat{y}_{n+i}}{y_{n+i}}\right|
+\]
+
+MAE i RMSE wyrażone są w jednostkach badanej zmiennej, MAPE -- w procentach. RMSE silniej
+penalizuje duże błędy (kwadratowo). MAPE pozwala porównywać dokładność między szeregami o
+różnej skali, ale jest niezdefiniowane, gdy \(y_{n+i}=0\) oraz wrażliwe na bardzo małe wartości.
+
+\subsection{Metody modelowania szeregów czasowych ze zmiennością cykliczną}
+
+W rozdziale tym przedstawiono cztery klasy modeli prognostycznych wykorzystywanych w dalszej
+części pracy. Przy każdej metodzie podano równanie modelu, sposób estymacji parametrów, główne
+założenia oraz krótką dyskusję zalet i ograniczeń.
+
+\subsubsection{Klasyczna dekompozycja szeregu}
+
+Klasyczna dekompozycja jest narzędziem opisowym pozwalającym oddzielić trend, sezonowość i
+składnik losowy w sposób nieparametryczny. Trend wyznacza się przy użyciu średniej ruchomej
+(zwykle centrowanej, dwustronnej o oknie równym okresowi sezonowości), następnie z szeregu
+eliminuje się trend i wylicza uśrednione odchylenia w obrębie każdego z \(s\) podokresów. Wskaźniki
+sezonowości \(s_j\) wyznaczone w tej procedurze mają interpretację względnego (lub bezwzględnego)
+wpływu \(j\)-tego miesiąca na bieżącą wartość szeregu. Choć dekompozycja klasyczna nie służy
+bezpośrednio do prognozowania, stanowi cenny etap wstępny analizy oraz dostarcza wskaźników
+sezonowości wykorzystywanych później w bardziej zaawansowanych modelach.
+
+\subsubsection{Model regresji trendu z sezonowymi zmiennymi zero-jedynkowymi}
+
+Klasyczny model Kleina przedstawia szereg jako sumę liniowego trendu i 11 sezonowych zmiennych
+zero-jedynkowych (jeden miesiąc stanowi kategorię referencyjną):
+
+\[
+y_t=\beta_0+\beta_1t+\sum_{j=2}^{12}\gamma_jD_{j,t}+\varepsilon_t,\qquad
+D_{j,t}=
+\begin{cases}
+1, & \text{jeżeli miesiąc}(t)=j,\\
+0, & \text{w p.p.}
+\end{cases}
+\]
+
+Parametry \(\beta_0,\beta_1,\gamma_2,\ldots,\gamma_{12}\) estymowane są metodą najmniejszych
+kwadratów (MNK). Współczynnik \(\beta_1\) mierzy przeciętną miesięczną zmianę indeksu, \(\gamma_j\)
+-- odchylenie poziomu szeregu w \(j\)-tym miesiącu od miesiąca referencyjnego (tutaj stycznia).
+Zaletami modelu są: jasna interpretacja, łatwa weryfikacja istotności parametrów, dostępność
+przedziałów ufności dla prognoz. Głównymi ograniczeniami są: założenie liniowości trendu oraz
+sztywna struktura sezonowa, która nie ewoluuje w czasie.
+
+\subsubsection{Regresja z funkcjami sinus i cosinus (model harmoniczny)}
+
+Alternatywnym sposobem opisu deterministycznej sezonowości jest wykorzystanie skończonej liczby
+harmonicznych Fouriera. Model harmoniczny rzędu \(K\) dla danych miesięcznych ma postać:
+
+\[
+y_t=\beta_0+\beta_1t+\sum_{k=1}^{K}
+\left[
+\alpha_k\sin\left(\frac{2\pi kt}{12}\right)+
+\delta_k\cos\left(\frac{2\pi kt}{12}\right)
+\right]+\varepsilon_t
+\]
+
+Zaletą tej parametryzacji jest oszczędność: dla \(K=2\) mamy zaledwie cztery parametry sezonowe
+zamiast jedenastu. Reprezentacja Fouriera narzuca jednak gładką strukturę sezonową i nie radzi sobie
+z efektami punktowymi (np. wystrzał grudniowy).
+
+\subsubsection{Wygładzanie wykładnicze Holta--Wintersa}
+
+Metoda Holta--Wintersa rozszerza wygładzanie wykładnicze o komponent trendu i sezonowości. W
+wariancie multiplikatywnym, stosowanym w tej pracy, model określają trzy równania rekurencyjne
+wygładzania poziomu \(\ell_t\), trendu \(b_t\) oraz wskaźnika sezonowego \(s_t\):
+
+\[
+\ell_t=\alpha\frac{y_t}{s_{t-12}}+(1-\alpha)(\ell_{t-1}+b_{t-1})
+\]
+\[
+b_t=\beta(\ell_t-\ell_{t-1})+(1-\beta)b_{t-1}
+\]
+\[
+s_t=\gamma\frac{y_t}{\ell_t}+(1-\gamma)s_{t-12}
+\]
+
+Prognoza na \(h\) okresów naprzód ma wzór
+\[
+\widehat{y}_{T+h}=(\ell_T+h b_T)s_{T+h-12}.
+\]
+Parametry \(\alpha,\beta,\gamma\in[0,1]\) (wagi wygładzające) oraz wartości początkowe
+\(\ell_0,b_0,s_{-11},\ldots,s_0\) estymuje się najczęściej metodą najmniejszych kwadratów,
+minimalizując sumę kwadratów błędów jednokrokowych. Metoda jest prosta numerycznie i odporna na
+nieliniowości, dobrze radzi sobie z ewolucją sezonowości. Jej główną słabością jest brak formalnego
+modelu stochastycznego, co utrudnia wnioskowanie statystyczne (np. konstrukcję przedziałów
+ufności).
+
+\subsubsection{Model SARIMA}
+
+Model sezonowego ARIMA (SARIMA) jest stochastycznym modelem dla danych z sezonowością.
+Zapisuje się go w postaci \(SARIMA(p,d,q)(P,D,Q)_s\):
+
+\[
+\Phi(B^s)\varphi(B)(1-B)^d(1-B^s)^D y_t
+=\Theta(B^s)\theta(B)\varepsilon_t,\qquad
+\varepsilon_t\sim WN(0,\sigma^2)
+\]
+
+gdzie \(B\) oznacza operator opóźnienia (\(B y_t=y_{t-1}\)), \(\varphi(B)\) i \(\theta(B)\) --
+wielomiany regularne stopnia \(p\) i \(q\), \(\Phi(B^s)\) i \(\Theta(B^s)\) -- wielomiany sezonowe
+stopnia \(P\) i \(Q\), \(d,D\geq0\) -- krotności różnicowania zwykłego i sezonowego. Procedura budowy
+modelu obejmuje trzy etapy zgodne z metodologią Boxa--Jenkinsa: identyfikację (na podstawie ACF i
+PACF wybiera się kandydujące wartości \(p,q,P,Q\)), estymację (zwykle metodą największej
+wiarygodności) oraz weryfikację (analiza reszt, kryteria informacyjne AIC/BIC, test Ljunga--Boxa).
+W tym projekcie najlepszy model wybrano metodą przeszukiwania siatki minimalizującej AIC.
+
+\subsection{Opis danych}
+
+Przedmiotem analizy jest miesięczny indeks wolumenu sprzedaży detalicznej w Polsce, opublikowany
+przez Eurostat w bazie krótkookresowych statystyk biznesowych (sygnatura sts\_trtu\_m). Indeks
+dotyczy sekcji G47 klasyfikacji NACE Rev. 2 (handel detaliczny, z wyłączeniem handlu pojazdami
+samochodowymi). Wykorzystano dane niewyrównane sezonowo (s\_adj = NSA), wyrażone jako indeks
+o podstawie 2021 = 100 (jednostka I21). Zakres czasowy: styczeń 2010 -- grudzień 2024
+(\(n=180\) obserwacji, częstotliwość miesięczna). Dane pobrano za pośrednictwem oficjalnego
+pakietu pythonowego eurostat (statystyka sts\_trtu\_m).
+
+Wybór szeregu jest motywowany trzema względami. Po pierwsze, sprzedaż detaliczna w Polsce
+charakteryzuje się bardzo silną roczną sezonowością (grudniowy szczyt związany ze świętami Bożego
+Narodzenia oraz luty jako miesiąc o najniższym poziomie obrotów), co czyni ją modelowym
+przykładem dla projektu o regularnej zmienności sezonowej. Po drugie, w analizowanym okresie
+występuje epizod nadzwyczajny związany z pandemią COVID-19 wiosną 2020 r. Nie jest on traktowany
+jako regularny cykl koniunkturalny, lecz jako jednorazowy szok lub obserwacja zakłócająca, która
+pozwala ocenić odporność modeli na nietypowe wartości. Po trzecie, dane są publicznie dostępne,
+wysokiej jakości i w pełni reprodukowalne.
+
+\begin{table}[H]
+\centering
+\caption{Statystyki opisowe analizowanego szeregu (2010-01..2024-12).}
+\begin{tabular}{rrrrrrrr}
+\toprule
+\textbf{n} & \textbf{średnia} & \textbf{mediana} & \textbf{odch. std.} &
+\textbf{min} & \textbf{max} & \textbf{skośność} & \textbf{kurtoza}\\
+\midrule
+180 & 82{,}795 & 79{,}8 & 17{,}886 & 53{,}7 & 125{,}7 & 0{,}414 & -0{,}961\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Średni poziom indeksu w analizowanym okresie wynosi 82,80 (odchylenie standardowe 17,89);
+minimum 53,7 odpowiada lutemu 2010 r., maksimum 125,7 -- grudniowi 2024 r. Lekko dodatnia
+skośność (0,41) wskazuje na obecność kilku ekstremalnie wysokich obserwacji (grudzień) w prawej
+części rozkładu.
+
+\reportfigure{extracted-001.jpg}{Indeks wolumenu sprzedaży detalicznej w Polsce, dane miesięczne 2010--2024.}
+
+Wykres szeregu (Rys. 1) ujawnia trzy zjawiska. Po pierwsze, występuje wyraźny długookresowy trend
+rosnący: od ok. 50 punktów indeksu w 2010 r. do ok. 110--125 punktów w 2024 r. Po drugie, w każdym
+roku obserwujemy powtarzalne, regularne wahania o dużej amplitudzie, z silnym pikiem grudniowym
+i lokalnym minimum lutowym. Po trzecie, w 2020 r. doszło do epizodycznego załamania (kwiecień
+2020) wynikającego z pandemii COVID-19, po którym szereg powrócił do swojej tendencji wzrostowej.
+
+\reportfigure{extracted-002.png}{Rozkład wartości indeksu w poszczególnych miesiącach (boxplot).}
+
+\reportfigure{extracted-003.jpg}{Profil sezonowy indeksu w kolejnych latach 2010--2024.}
+
+Rysunki 2 i 3 potwierdzają stałość wzorca sezonowego: mediany miesięczne rosną stopniowo od
+stycznia do listopada, osiągając szczyt w grudniu, a amplituda wahań miesięcznych jest porównywalna
+w kolejnych latach, choć nieznacznie rośnie wraz z poziomem szeregu, co sugeruje multiplikatywny
+charakter sezonowości.
+
+\subsection{Analiza empiryczna}
+
+\subsubsection{Dekompozycja szeregu}
+
+\reportfigure{extracted-004.png}{Dekompozycja addytywna szeregu (T + S + R), okres 12 miesięcy.}
+
+\reportfigure{extracted-005.jpg}{Dekompozycja multiplikatywna szeregu (T \(\cdot\) S \(\cdot\) R), okres 12 miesięcy.}
+
+Otrzymane składowe wskazują na monotoniczny, w przybliżeniu liniowy trend rosnący oraz bardzo
+regularny rytm sezonowy o stałej strukturze. Dekompozycja multiplikatywna jest preferowana,
+ponieważ wariancja składnika resztowego jest wyraźniej stabilizowana w czasie. Przedstawione w
+tabeli 2 wskaźniki sezonowości \(s_j\) (wyznaczone jako średnia wartości składowej sezonowej z
+dekompozycji multiplikatywnej w obrębie każdego miesiąca) potwierdzają wcześniejsze obserwacje:
+grudniowy wskaźnik 1,158 oznacza, że obroty w grudniu są o ok. 16\% wyższe od trendu, podczas gdy
+luty jest miesiącem o najniższym poziomie obrotów.
+
+\begin{table}[H]
+\centering
+\caption{Wskaźniki sezonowości \(s_j\) (model multiplikatywny).}
+\begin{tabular}{lr}
+\toprule
+\textbf{Miesiąc} & \textbf{wskaźnik sezonowości}\\
+\midrule
+Sty & 0{,}891\\
+Lut & 0{,}877\\
+Mar & 1{,}012\\
+Kwi & 0{,}993\\
+Maj & 1{,}002\\
+Cze & 1{,}004\\
+Lip & 1{,}024\\
+Sie & 1{,}025\\
+Wrz & 1{,}008\\
+Paź & 1{,}033\\
+Lis & 0{,}972\\
+Gru & 1{,}158\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\reportfigure[0.86\linewidth]{extracted-006.png}{Wykres słupkowy wskaźników sezonowości \(s_j\).}
+
+\subsubsection{Stacjonarność -- testy ADF i KPSS}
+
+Analizę stacjonarności przeprowadzono dwoma testami statystycznymi: rozszerzonym testem
+Dickeya--Fullera (\(H_0\): szereg ma pierwiastek jednostkowy, \(p<0{,}05 \Rightarrow\) odrzucamy
+\(H_0\) na rzecz stacjonarności) oraz testem KPSS (\(H_0\): szereg jest stacjonarny,
+\(p<0{,}05 \Rightarrow\) odrzucamy \(H_0\)).
+
+\begin{table}[H]
+\centering
+\caption{Wyniki testu ADF dla szeregu i jego transformacji.}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{szereg} & \textbf{ADF} & \textbf{p\_value} & \textbf{lagi} & \textbf{n} & \textbf{kryt. 5\%}\\
+\midrule
+\(y_t\) (oryginalny) & -0{,}1569 & 0{,}9435 & 14 & 165 & -2{,}8792\\
+\(\Delta y_t\) & -3{,}0294 & 0{,}0322 & 13 & 165 & -2{,}8792\\
+\(\Delta_{12}y_t\) & -3{,}0091 & 0{,}0341 & 10 & 157 & -2{,}8801\\
+\(\Delta\Delta_{12}y_t\) & -3{,}5930 & 0{,}0059 & 9 & 157 & -2{,}8801\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Wyniki testu KPSS dla szeregu i jego transformacji.}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{szereg} & \textbf{KPSS} & \textbf{p\_value} & \textbf{lagi} & \textbf{kryt. 5\%}\\
+\midrule
+\(y_t\) (oryginalny) & 1{,}8485 & 0{,}01 & 9 & 0{,}463\\
+\(\Delta y_t\) & 0{,}0813 & 0{,}1 & 17 & 0{,}463\\
+\(\Delta_{12}y_t\) & 0{,}3542 & 0{,}0969 & 8 & 0{,}463\\
+\(\Delta\Delta_{12}y_t\) & 0{,}2071 & 0{,}1 & 52 & 0{,}463\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dla szeregu oryginalnego test ADF nie odrzuca \(H_0\) (\(p=0{,}944\)), a test KPSS odrzuca \(H_0\)
+stacjonarności (\(p=0{,}010\)); oba wyniki są spójne i świadczą o niestacjonarności szeregu. Po
+zastosowaniu różnicowania zwykłego i sezonowego (\(\Delta\Delta_{12}y_t\)) test ADF mocno odrzuca
+\(H_0\) (\(p=0{,}006\)), test KPSS nie odrzuca \(H_0\) stacjonarności (\(p>0{,}10\)). Daje to podstawę
+do wyboru parametrów \(d=1\) oraz \(D=1\) w modelu SARIMA.
+
+\subsubsection{Funkcje ACF i PACF}
+
+\reportfigure{extracted-007.png}{Funkcje ACF i PACF szeregu oryginalnego \(y_t\).}
+
+\reportfigure{extracted-008.png}{Funkcje ACF i PACF szeregu po różnicowaniu zwykłym \(\Delta y_t\).}
+
+\reportfigure{extracted-009.png}{Funkcje ACF i PACF szeregu po różnicowaniu zwykłym i sezonowym \(\Delta\Delta_{12}y_t\).}
+
+Funkcje ACF i PACF szeregu oryginalnego (Rys. 7) opadają powoli i cyklicznie, co potwierdza obecność
+trendu i sezonowości. Po różnicowaniu zwykłym (Rys. 8) wciąż widoczna jest silna autokorelacja na
+opóźnieniach 12, 24, 36, która wskazuje na potrzebę różnicowania sezonowego. Po różnicowaniu
+zwykłym i sezonowym (Rys. 9) ACF i PACF przyjmują postać typową dla modelu sezonowego ARIMA:
+znaczące skoki na opóźnieniu 1 (model regularny) i na opóźnieniu 12 (model sezonowy), co wskazuje
+na specyfikację \(SARIMA(p,1,q)(P,1,Q)_{12}\) z \(p,q\in\{0,1,2\}\) oraz \(P,Q\in\{0,1\}\).
+
+\subsubsection{Podział na zbiór treningowy i testowy}
+
+Aby umożliwić ocenę jakości prognoz ex-post, szereg podzielono na dwa rozłączne podzbiory: zbiór
+treningowy obejmujący 168 obserwacji (2010-01..2023-12, 14 lat) służący do estymacji modeli oraz
+zbiór testowy obejmujący 12 obserwacji (2024-01..2024-12), na którym wyznaczono prognozę
+12-miesięczną i obliczono miary jakości.
+
+\subsection{Estymacja modeli}
+
+\subsubsection{Model 1 -- regresja trendu z sezonowymi zmiennymi 0--1}
+
+Model oszacowano metodą najmniejszych kwadratów na zbiorze treningowym. Jakość dopasowania
+jest wysoka (\(R^2\approx0{,}93\)). Większość współczynników sezonowych
+\(\gamma_2,\ldots,\gamma_{12}\) jest istotna statystycznie, co potwierdza obecność regularnego wzorca
+sezonowego. Nie wszystkie parametry sezonowe są jednak istotne na poziomie \(p<0{,}01\), dlatego
+interpretacja różnic między poszczególnymi miesiącami wymaga ostrożności. Współczynnik trendu
+\(\beta_1\) ma wartość dodatnią, co potwierdza długookresowy wzrost obrotów. Pełne podsumowanie
+OLS znajduje się w pliku wyniki/model1\_summary.txt.
+
+\reportfigure{extracted-010.jpg}{Dopasowanie modelu 1 (regresja + sezonowe 0--1) i prognoza ex-post.}
+
+\reportfigure{extracted-011.jpg}{Reszty modelu 1: szereg czasowy oraz histogram.}
+
+\subsubsection{Model 2 -- regresja harmoniczna sin/cos}
+
+Model oszacowano dla \(K=2\) harmonicznych. Liczba parametrów została zredukowana z 13 (model 1)
+do 6, jednak kosztem dokładności dopasowania: \(R^2\) jest wyraźnie niższe, a kompresja informacji
+sezonowej do dwóch harmonicznych nie wystarcza do wiernego odwzorowania grudniowego skoku.
+Pełny raport: wyniki/model2\_summary.txt.
+
+\reportfigure{extracted-012.jpg}{Dopasowanie modelu 2 (regresja harmoniczna) i prognoza ex-post.}
+
+\subsubsection{Model 3 -- wygładzanie wykładnicze Holta--Wintersa}
+
+Model w wariancie addytywnego trendu i multiplikatywnej sezonowości oszacowano przez
+optymalizację parametrów wygładzania, minimalizując sumę kwadratów błędów prognoz
+jednokrokowych. Otrzymane wartości parametrów przedstawiono w tabeli 5.
+
+\begin{table}[H]
+\centering
+\caption{Parametry modelu Holta--Wintersa (trend addytywny, sezonowość multiplikatywna).}
+\begin{tabular}{lr}
+\toprule
+\textbf{parametr} & \textbf{wartość}\\
+\midrule
+\(\alpha\) & 0{,}4652\\
+\(\beta\) & 0\\
+\(\gamma\) & 0\\
+\(\ell_0\) & 65{,}3541\\
+\(b_0\) & 0{,}2986\\
+AIC & 293{,}026\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Wartości \(\beta=0{,}000\) oraz \(\gamma=0{,}000\) bliskie zeru oznaczają, że estymowany trend i
+wskaźniki sezonowe są stałe (wyznaczone z wartości początkowych) -- odpowiada to
+deterministycznej strukturze sezonowej i niemal liniowemu trendowi w danych.
+
+\reportfigure{extracted-013.jpg}{Dopasowanie modelu Holta--Wintersa i prognoza ex-post.}
+
+\subsubsection{Model 4 -- SARIMA}
+
+Wybór specyfikacji modelu SARIMA przeprowadzono metodą przeszukiwania siatki: dla
+\(p,q\in\{0,1,2\}\) oraz \(P,Q\in\{0,1\}\) (z wymuszonym \(d=1,D=1,s=12\)) oszacowano wszystkie
+36 wariantów i wybrano ten o najniższej wartości kryterium AIC. Najlepszym modelem okazał się
+\(SARIMA(1,1,2)(1,1,1)_{12}\) z AIC = 665,70. Pełne podsumowanie modelu znajduje się w pliku
+wyniki/model4\_sarima\_summary.txt.
+
+\reportfigure{extracted-014.jpg}{Dopasowanie modelu SARIMA i prognoza ex-post.}
+
+\reportfigure{extracted-015.jpg}{Diagnostyka reszt modelu SARIMA: szereg, ACF, kwantyle normalne, histogram.}
+
+\begin{table}[H]
+\centering
+\caption{Test Ljunga--Boxa dla reszt modelu SARIMA.}
+\begin{tabular}{rrr}
+\toprule
+\textbf{Opóźnienie} & \textbf{lb\_stat} & \textbf{lb\_pvalue}\\
+\midrule
+12 & 47{,}5514 & 0{,}000\\
+24 & 49{,}6468 & 0{,}0016\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Diagnostyka reszt (Rys. 15) wskazuje, że model SARIMA dobrze odtwarza ogólną dynamikę szeregu i
+daje użyteczne prognozy, jednak nie spełnia w pełni założenia białego szumu reszt. Reszty oscylują
+wokół zera, ale test Ljunga--Boxa dla opóźnień 12 i 24 wskazuje na istotną autokorelację resztową.
+Oznacza to, że wybrana specyfikacja \(SARIMA(1,1,2)(1,1,1)_{12}\) nie wyczerpuje całej dynamiki
+szeregu. Wnioski prognostyczne z tego modelu należy więc interpretować ostrożnie. Możliwym
+rozwinięciem byłoby włączenie dodatkowych regresorów, np. zmiennych interwencyjnych dla okresu
+pandemii, w ramach modelu SARIMAX.
+
+\subsection{Prognozowanie i porównanie wyników}
+
+Wszystkie cztery modele wykorzystano do wyznaczenia prognozy 12-miesięcznej (2024-01..2024-12).
+Wartości prognoz oraz rzeczywiste obserwacje przedstawiono w tabeli 7, a wykres porównawczy --
+na Rys. 16.
+
+\reportfigure{extracted-016.jpg}{Porównanie prognoz czterech modeli z wartościami rzeczywistymi (2024).}
+
+\begin{table}[H]
+\centering
+\caption{Prognozy ex-post i rzeczywiste wartości indeksu w 2024 r.}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Miesiąc} & \textbf{rzeczywiste} & \textbf{Model 1} & \textbf{Model 2} & \textbf{Model 3} & \textbf{Model 4}\\
+\midrule
+2024-01 & 97{,}4 & 98{,}88 & 104{,}94 & 96{,}19 & 98{,}56\\
+2024-02 & 96{,}8 & 98{,}01 & 102{,}75 & 94{,}97 & 97{,}52\\
+2024-03 & 111{,}7 & 109{,}23 & 103{,}94 & 110{,}11 & 110{,}84\\
+2024-04 & 107{,}1 & 107{,}84 & 107{,}60 & 108{,}11 & 109{,}24\\
+2024-05 & 106{,}2 & 109{,}03 & 110{,}87 & 109{,}63 & 110{,}34\\
+2024-06 & 104{,}9 & 109{,}74 & 111{,}69 & 110{,}43 & 110{,}58\\
+2024-07 & 109{,}1 & 111{,}34 & 110{,}59 & 112{,}41 & 111{,}67\\
+2024-08 & 109{,}7 & 111{,}61 & 109{,}90 & 112{,}59 & 112{,}02\\
+2024-09 & 105{,}3 & 110{,}47 & 111{,}19 & 110{,}97 & 111{,}05\\
+2024-10 & 112{,}8 & 112{,}68 & 113{,}50 & 113{,}77 & 113{,}20\\
+2024-11 & 108{,}7 & 108{,}43 & 114{,}36 & 108{,}53 & 110{,}32\\
+2024-12 & 122{,}3 & 123{,}59 & 112{,}34 & 128{,}33 & 125{,}65\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Miary błędów prognoz (MAE, RMSE, MAPE) na zbiorze testowym (\(h=12\)).}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE [\%]}\\
+\midrule
+Model 1 (regresja + 0--1) & 2{,}048 & 2{,}564 & 1{,}922\\
+Model 2 (sin/cos \(K=2\)) & 4{,}759 & 5{,}695 & 4{,}440\\
+Model 3 (Holt--Winters) & 2{,}804 & 3{,}410 & 2{,}584\\
+Model 4 \(SARIMA(1,1,2)(1,1,1)_{12}\) & 2{,}559 & 3{,}104 & 2{,}378\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Najniższą wartość błędu osiągnął model 1 (regresja z sezonowymi zmiennymi 0--1)
+(\(MAPE=1{,}92\%\), \(RMSE=2{,}56\)). Niewielka różnica względem modelu
+\(SARIMA(1,1,2)(1,1,1)_{12}\) (\(MAPE=2{,}38\%\)) wynika z faktu, że rok 2024 charakteryzował się
+szczególnie regularnym wzorcem sezonowym i niemal liniowym trendem, co sprzyja modelom
+deterministycznym. Model harmoniczny (sin/cos) wypadł gorzej, ponieważ ograniczona liczba
+harmonicznych (\(K=2\)) nie odwzorowuje silnego skoku grudniowego. Model Holta--Wintersa zachowuje
+kompromisową pozycję między modelami deterministycznymi a stochastycznym SARIMA.
+
+\section{Wnioski}
+
+Przeprowadzona analiza pozwala sformułować następujące wnioski merytoryczne i metodyczne.
+
+Po pierwsze, indeks wolumenu sprzedaży detalicznej w Polsce w latach 2010--2024 ma silnie sezonowy
+charakter z rocznym okresem oraz długookresowy trend rosnący. Sezonowość jest względnie stabilna
+w czasie i ma charakter zbliżony do multiplikatywnego: amplituda wahań rośnie wraz ze wzrostem
+poziomu szeregu. Najwyższe obroty notowane są w grudniu, natomiast najniższe zwykle w lutym.
+
+Po drugie, w danych widoczny jest nadzwyczajny szok związany z pandemią COVID-19, szczególnie w
+kwietniu 2020 r. Nie należy go interpretować jako regularnego cyklu, lecz jako jednorazowe
+zaburzenie struktury szeregu. Po tym epizodzie szereg powrócił do wcześniejszej tendencji wzrostowej.
+
+Po trzecie, formalne testy ADF i KPSS potwierdzają niestacjonarność szeregu w poziomach.
+Zastosowanie różnicowania zwykłego i sezonowego prowadzi do szeregu, który można traktować jako
+stacjonarny na potrzeby modelowania SARIMA.
+
+Po czwarte, w badanym horyzoncie 12-miesięcznym najwyższą dokładność prognozy ex-post osiągnął
+model regresji trendu z sezonowymi zmiennymi zero-jedynkowymi. Wśród modeli stochastycznych
+najlepszy wynik uzyskał model \(SARIMA(1,1,2)(1,1,1)_{12}\). Należy jednak zaznaczyć, że diagnostyka
+reszt SARIMA wskazuje na pozostającą autokorelację, więc model ten wymaga ostrożnej interpretacji.
+
+Po piąte, ograniczenia analizy obejmują nieuwzględnienie zmiennych interwencyjnych dla okresu
+pandemii, założenie liniowości trendu oraz brak dodatkowych regresorów makroekonomicznych,
+takich jak wskaźnik zaufania konsumentów, stopy procentowe lub kursy walutowe. Naturalnym
+rozszerzeniem pracy byłoby zastosowanie modelu SARIMAX z regresorami egzogenicznymi.
+
+\section{Podział pracy}
+
+Praca została wykonana wspólnie przez dwóch autorów; udział każdego z autorów oszacowano na
+50\%.
+
+\textbf{Mikita Kavaliou (nr albumu 201333):} pozyskanie danych z bazy Eurostatu, opracowanie
+rozdziałów dotyczących podstaw teoretycznych (proces stochastyczny, składowe szeregu,
+stacjonarność, ACF/PACF, błędy prognoz), implementacja w języku Python testów ADF/KPSS, estymacji
+modelu SARIMA wraz z procedurą doboru specyfikacji metodą przeszukiwania siatki AIC, opracowanie
+wykresów i tabel dla rozdziałów 4 i 5, redakcja sprawozdania.
+
+\textbf{Uladzislau Belmach (nr albumu 201850):} opracowanie rozdziałów dotyczących metod
+modelowania szeregów ze zmiennością cykliczną (klasyczna dekompozycja, regresja z sezonowymi
+zmiennymi 0--1, regresja harmoniczna sin/cos, wygładzanie wykładnicze Holta--Wintersa),
+implementacja w języku Python klasycznej dekompozycji oraz modeli 1--3, wyznaczenie prognoz
+ex-post, obliczenie miar MAE/RMSE/MAPE, przygotowanie wykresów porównawczych prognoz,
+redakcja sprawozdania.
+
+\section{Bibliografia}
+
+\begin{thebibliography}{8}
+\bibitem{box2015}
+Box, G. E. P., Jenkins, G. M., Reinsel, G. C., Ljung, G. M. (2015).
+\textit{Time Series Analysis: Forecasting and Control}. 5th ed. Wiley, Hoboken.
+
+\bibitem{brockwell2016}
+Brockwell, P. J., Davis, R. A. (2016).
+\textit{Introduction to Time Series and Forecasting}. 3rd ed. Springer, Cham.
+
+\bibitem{cieslak2005}
+Cieślak, M. (red.) (2005).
+\textit{Prognozowanie gospodarcze. Metody i zastosowania}. Wydawnictwo Naukowe PWN, Warszawa.
+
+\bibitem{dittmann2008}
+Dittmann, P. (2008).
+\textit{Prognozowanie w przedsiębiorstwie. Metody i ich zastosowanie}. Wolters Kluwer, Kraków.
+
+\bibitem{hyndman2021}
+Hyndman, R. J., Athanasopoulos, G. (2021).
+\textit{Forecasting: Principles and Practice}. 3rd ed. OTexts, Melbourne.
+\url{https://otexts.com/fpp3/}
+
+\bibitem{klein1962}
+Klein, L. R. (1962).
+\textit{An Introduction to Econometrics}. Prentice-Hall, Englewood Cliffs.
+
+\bibitem{kufel2011}
+Kufel, T. (2011).
+\textit{Ekonometria. Rozwiązywanie problemów z wykorzystaniem programu GRETL}.
+Wydawnictwo Naukowe PWN, Warszawa.
+
+\bibitem{maddala2009}
+Maddala, G. S., Lahiri, K. (2009).
+\textit{Introduction to Econometrics}. 4th ed. Wiley.
+\end{thebibliography}
+
+\end{document}

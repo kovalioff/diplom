@@ -1,0 +1,18 @@
+# Opis uporządkowanego folderu `wyniki/`
+
+Nazwy plików zostały dopasowane do ich rzeczywistej zawartości. Dane, modele i wyniki liczbowe nie zostały zmienione.
+
+| Plik | Zawartość |
+|---|---|
+| `statystyki_opisowe.csv` | statystyki opisowe szeregu: n, średnia, mediana, odchylenie standardowe, minimum, maksimum, skośność, kurtoza |
+| `wskazniki_sezonowosci.csv` | miesięczne wskaźniki sezonowości z dekompozycji multiplikatywnej |
+| `testy_adf.csv` | wyniki testu ADF dla szeregu i transformacji |
+| `testy_kpss.csv` | wyniki testu KPSS dla szeregu i transformacji |
+| `model1_summary.txt` | podsumowanie OLS modelu 1 (regresja trendu + zmienne sezonowe 0–1) |
+| `model2_summary.txt` | podsumowanie OLS modelu 2 (regresja harmoniczna sin/cos) |
+| `model3_hw_params.csv` | parametry modelu Holt–Wintersa |
+| `model4_sarima_summary.txt` | podsumowanie modelu SARIMA |
+| `model4_ljungbox.csv` | test Ljunga–Boxa dla reszt SARIMA |
+| `metryki_prognoz.csv` | MAE, RMSE i MAPE modeli na zbiorze testowym 2024 |
+| `prognozy_szczegolowe.csv` | wartości rzeczywiste i prognozy miesięczne dla 2024 r. |
+| `config.json` | opis konfiguracji danych, podziału próby i wybranego modelu SARIMA |

@@ -1,0 +1,350 @@
+"""
+Analiza szeregu czasowego: indeks wolumenu sprzedazy detalicznej w Polsce
+(NACE G47, NSA, baza 2021=100), Eurostat sts_trtu_m, 2010-01..2024-12.
+
+Generuje wszystkie wykresy do katalogu wykresy/ oraz zapisuje metryki i tabele
+do plikow csv/json wykorzystywanych przez generator dokumentu .docx.
+"""
+import json
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+from statsmodels.tsa.seasonal import seasonal_decompose
+from statsmodels.tsa.stattools import adfuller, kpss, acf, pacf
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+from statsmodels.stats.diagnostic import acorr_ljungbox
+import statsmodels.api as sm
+
+warnings.filterwarnings("ignore")
+plt.rcParams.update({"figure.dpi": 110, "savefig.dpi": 140, "font.size": 10})
+
+ROOT = Path(__file__).parent
+FIG = ROOT / "wykresy"
+FIG.mkdir(exist_ok=True)
+OUT = ROOT / "wyniki"
+OUT.mkdir(exist_ok=True)
+
+# ---------------------------------------------------------------------------
+# 1. Dane
+# ---------------------------------------------------------------------------
+df = pd.read_csv(ROOT / "dane.csv", parse_dates=["data"]).set_index("data")
+y = df["indeks_sprzedazy_detalicznej"].asfreq("MS")
+assert y.isna().sum() == 0, "Brakujace obserwacje!"
+
+# Statystyki opisowe
+desc = pd.DataFrame({
+    "n":        [len(y)],
+    "srednia":  [y.mean()],
+    "mediana":  [y.median()],
+    "odch_std": [y.std()],
+    "min":      [y.min()],
+    "max":      [y.max()],
+    "skosnosc": [stats.skew(y)],
+    "kurtoza":  [stats.kurtosis(y)],
+}).round(3)
+desc.to_csv(OUT / "statystyki_opisowe.csv", index=False)
+
+# Wykres szeregu
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(y.index, y.values, color="#2c3e50")
+ax.set_title("Rys. 1. Indeks wolumenu sprzedaży detalicznej w Polsce (2010–2024, baza 2021=100)")
+ax.set_xlabel("Czas"); ax.set_ylabel("Indeks (2021=100)")
+ax.grid(alpha=.3); fig.tight_layout()
+fig.savefig(FIG / "01_szereg.png"); plt.close(fig)
+
+# Boxplot wg miesiaca
+fig, ax = plt.subplots(figsize=(9, 4))
+y.groupby(y.index.month).apply(list).reindex(range(1, 13))
+data_by_m = [y[y.index.month == m].values for m in range(1, 13)]
+ax.boxplot(data_by_m, labels=["Sty","Lut","Mar","Kwi","Maj","Cze","Lip","Sie","Wrz","Paz","Lis","Gru"])
+ax.set_title("Rys. 2. Rozklad wartosci indeksu w poszczegolnych miesiacach")
+ax.set_ylabel("Indeks (2021=100)"); ax.grid(alpha=.3); fig.tight_layout()
+fig.savefig(FIG / "02_boxplot_miesiace.png"); plt.close(fig)
+
+# Sredni profil sezonowy (rocznie nakladane krzywe)
+fig, ax = plt.subplots(figsize=(9, 4))
+for yr, grp in y.groupby(y.index.year):
+    if len(grp) == 12:
+        ax.plot(range(1, 13), grp.values, alpha=.45, label=str(yr))
+ax.set_title("Rys. 3. Profil sezonowy w poszczegolnych latach")
+ax.set_xlabel("Miesiac"); ax.set_ylabel("Indeks (2021=100)")
+ax.set_xticks(range(1, 13))
+ax.legend(ncol=4, fontsize=7); ax.grid(alpha=.3); fig.tight_layout()
+fig.savefig(FIG / "03_profil_sezonowy.png"); plt.close(fig)
+
+# ---------------------------------------------------------------------------
+# 2. Dekompozycja
+# ---------------------------------------------------------------------------
+dec_add = seasonal_decompose(y, model="additive",       period=12)
+dec_mul = seasonal_decompose(y, model="multiplicative", period=12)
+
+fig = dec_add.plot(); fig.set_size_inches(10, 7)
+fig.suptitle("Rys. 4. Dekompozycja addytywna szeregu (T+S+R)")
+fig.tight_layout(); fig.savefig(FIG / "04_dekompozycja_addytywna.png"); plt.close(fig)
+
+fig = dec_mul.plot(); fig.set_size_inches(10, 7)
+fig.suptitle("Rys. 5. Dekompozycja multiplikatywna szeregu (T·S·R)")
+fig.tight_layout(); fig.savefig(FIG / "05_dekompozycja_multiplikatywna.png"); plt.close(fig)
+
+# wskazniki sezonowosci (z dekompozycji multiplikatywnej, srednia centrowana)
+seasonal_idx = dec_mul.seasonal.groupby(dec_mul.seasonal.index.month).mean()
+seasonal_idx.index = ["Sty","Lut","Mar","Kwi","Maj","Cze","Lip","Sie","Wrz","Paz","Lis","Gru"]
+seasonal_idx_df = seasonal_idx.round(3).rename("wskaznik_sezonowosci").to_frame()
+seasonal_idx_df.to_csv(OUT / "wskazniki_sezonowosci.csv")
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.bar(seasonal_idx_df.index, seasonal_idx_df["wskaznik_sezonowosci"], color="#2980b9")
+ax.axhline(1.0, color="red", lw=1)
+ax.set_title("Rys. 6. Wskazniki sezonowosci (model multiplikatywny)")
+ax.set_ylabel("Wskaznik"); ax.grid(alpha=.3); fig.tight_layout()
+fig.savefig(FIG / "06_wskazniki_sezonowosci.png"); plt.close(fig)
+
+# ---------------------------------------------------------------------------
+# 3. Stacjonarnosc, ACF, PACF
+# ---------------------------------------------------------------------------
+def adf_row(series, label):
+    s = series.dropna()
+    res = adfuller(s, autolag="AIC")
+    return {"szereg": label, "ADF": res[0], "p_value": res[1], "lagi": res[2],
+            "n": res[3], "kryt_5%": res[4]["5%"]}
+
+def kpss_row(series, label):
+    s = series.dropna()
+    stat, p, lags, crit = kpss(s, regression="c", nlags="auto")
+    return {"szereg": label, "KPSS": stat, "p_value": p, "lagi": lags,
+            "kryt_5%": crit["5%"]}
+
+stat_tests = pd.DataFrame([
+    adf_row(y,                        "y_t (oryginalny)"),
+    adf_row(y.diff(),                 "Δy_t"),
+    adf_row(y.diff(12),               "Δ12 y_t"),
+    adf_row(y.diff().diff(12),        "Δ Δ12 y_t"),
+]).round(4)
+stat_tests.to_csv(OUT / "testy_stacjonarnosci.csv", index=False)
+
+kpss_tests = pd.DataFrame([
+    kpss_row(y,                        "y_t (oryginalny)"),
+    kpss_row(y.diff(),                 "Δy_t"),
+    kpss_row(y.diff(12),               "Δ12 y_t"),
+    kpss_row(y.diff().diff(12),        "Δ Δ12 y_t"),
+]).round(4)
+kpss_tests.to_csv(OUT / "testy_kpss.csv", index=False)
+
+# ACF/PACF dla y i dla y po roznicowaniu sezonowym i zwyklym
+def plot_acf_pacf(series, title_prefix, fname):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
+    plot_acf(series.dropna(),  ax=axes[0], lags=36, title=f"ACF {title_prefix}")
+    plot_pacf(series.dropna(), ax=axes[1], lags=36, title=f"PACF {title_prefix}", method="ywm")
+    fig.tight_layout(); fig.savefig(FIG / fname); plt.close(fig)
+
+plot_acf_pacf(y,                          "y_t",        "07_acf_pacf_y.png")
+plot_acf_pacf(y.diff(),                   "Δy_t",       "08_acf_pacf_diff1.png")
+plot_acf_pacf(y.diff().diff(12),          "Δ Δ12 y_t",  "09_acf_pacf_diffdiff12.png")
+
+# ---------------------------------------------------------------------------
+# 4. Podzial train/test
+# ---------------------------------------------------------------------------
+H = 12
+y_train = y.iloc[:-H]
+y_test  = y.iloc[-H:]
+
+# ---------------------------------------------------------------------------
+# 5. MODEL 1 – Regresja trendu z sezonowymi zmiennymi 0-1 (model Kleina)
+# ---------------------------------------------------------------------------
+def make_klein_X(idx, t_start=1):
+    t = np.arange(t_start, t_start + len(idx))
+    months = pd.Series(idx.month, name="m")
+    # Wymuszamy 12 dummies (m_2..m_12) niezaleznie od tego, co jest w idx
+    D = pd.DataFrame(
+        {f"m_{m}": (months == m).astype(float).values for m in range(2, 13)},
+        index=idx,
+    )
+    X = pd.DataFrame({"const": 1.0, "t": t.astype(float)}, index=idx)
+    return pd.concat([X, D], axis=1)
+
+X_tr = make_klein_X(y_train.index, t_start=1)
+X_te = make_klein_X(y_test.index,  t_start=len(y_train) + 1)
+m1 = sm.OLS(y_train.values, X_tr.values).fit()
+fc1 = pd.Series(m1.predict(X_te.values), index=y_test.index)
+fit1 = pd.Series(m1.predict(X_tr.values), index=y_train.index)
+
+with open(OUT / "model1_summary.txt", "w") as f:
+    f.write(m1.summary().as_text())
+
+# ---------------------------------------------------------------------------
+# 6. MODEL 2 – regresja z funkcjami sin/cos (model harmoniczny)
+# ---------------------------------------------------------------------------
+def make_harmonic_X(idx, K=2, t_start=1):
+    t = np.arange(t_start, t_start + len(idx))
+    cols = {"const": np.ones(len(t)), "t": t.astype(float)}
+    for k in range(1, K + 1):
+        cols[f"sin_{k}"] = np.sin(2 * np.pi * k * t / 12)
+        cols[f"cos_{k}"] = np.cos(2 * np.pi * k * t / 12)
+    return pd.DataFrame(cols, index=idx)
+
+Xh_tr = make_harmonic_X(y_train.index, K=2, t_start=1)
+Xh_te = make_harmonic_X(y_test.index,  K=2, t_start=len(y_train) + 1)
+m2 = sm.OLS(y_train.values, Xh_tr.values).fit()
+fc2  = pd.Series(m2.predict(Xh_te.values), index=y_test.index)
+fit2 = pd.Series(m2.predict(Xh_tr.values), index=y_train.index)
+
+with open(OUT / "model2_summary.txt", "w") as f:
+    f.write(m2.summary().as_text())
+
+# ---------------------------------------------------------------------------
+# 7. MODEL 3 – Holt-Winters (multiplikatywna sezonowosc)
+# ---------------------------------------------------------------------------
+m3 = ExponentialSmoothing(y_train, trend="add", seasonal="mul",
+                          seasonal_periods=12, initialization_method="estimated"
+                          ).fit(optimized=True)
+fc3 = m3.forecast(H)
+fit3 = m3.fittedvalues
+
+hw_params = pd.DataFrame({
+    "parametr": ["alfa", "beta", "gamma", "l_0", "b_0", "AIC"],
+    "wartosc":  [m3.params["smoothing_level"],
+                 m3.params["smoothing_trend"],
+                 m3.params["smoothing_seasonal"],
+                 m3.params["initial_level"],
+                 m3.params["initial_trend"],
+                 m3.aic],
+}).round(4)
+hw_params.to_csv(OUT / "model3_hw_params.csv", index=False)
+
+# ---------------------------------------------------------------------------
+# 8. MODEL 4 – SARIMA(1,1,1)(1,1,1)[12]  (oraz auto-search po malej siatce)
+# ---------------------------------------------------------------------------
+best_aic = np.inf; best_order = None; best_seasonal = None
+for p in [0, 1, 2]:
+    for q in [0, 1, 2]:
+        for P in [0, 1]:
+            for Q in [0, 1]:
+                try:
+                    mod = SARIMAX(y_train, order=(p, 1, q),
+                                  seasonal_order=(P, 1, Q, 12),
+                                  enforce_stationarity=False,
+                                  enforce_invertibility=False).fit(disp=False)
+                    if mod.aic < best_aic:
+                        best_aic = mod.aic
+                        best_order = (p, 1, q)
+                        best_seasonal = (P, 1, Q, 12)
+                        best_mod = mod
+                except Exception:
+                    continue
+
+m4 = best_mod
+fc4 = m4.get_forecast(H).predicted_mean
+fc4.index = y_test.index
+fit4 = m4.fittedvalues
+
+with open(OUT / "model4_sarima_summary.txt", "w") as f:
+    f.write(f"Najlepszy model SARIMA{best_order}x{best_seasonal} | AIC={best_aic:.3f}\n\n")
+    f.write(m4.summary().as_text())
+
+# Diagnostyka reszt SARIMA
+fig = m4.plot_diagnostics(figsize=(10, 7))
+fig.suptitle(f"Rys. 12. Diagnostyka reszt modelu SARIMA{best_order}x{best_seasonal}")
+fig.tight_layout(); fig.savefig(FIG / "12_sarima_diagnostics.png"); plt.close(fig)
+
+# Test Ljunga-Boxa dla reszt SARIMA
+lb = acorr_ljungbox(m4.resid, lags=[12, 24], return_df=True).round(4)
+lb.to_csv(OUT / "model4_ljungbox.csv")
+
+# ---------------------------------------------------------------------------
+# 9. Wykresy dopasowania i prognoz
+# ---------------------------------------------------------------------------
+def plot_fit(fit, fc, model_name, fname, title_no):
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(y.index, y.values, label="dane", color="black", lw=1)
+    ax.plot(fit.index, fit.values, label="dopasowanie", color="#2980b9", lw=1)
+    ax.plot(fc.index,  fc.values,  label="prognoza", color="#c0392b", lw=2)
+    ax.axvline(y_train.index[-1], color="gray", ls="--", lw=.7)
+    ax.set_title(f"Rys. {title_no}. Dopasowanie i prognoza – {model_name}")
+    ax.set_xlabel("Czas"); ax.set_ylabel("Indeks (2021=100)")
+    ax.legend(); ax.grid(alpha=.3); fig.tight_layout()
+    fig.savefig(FIG / fname); plt.close(fig)
+
+plot_fit(fit1, fc1, "Model 1 (regresja + sezonowe 0-1)",        "10a_model1_fit.png", "10a")
+plot_fit(fit2, fc2, "Model 2 (regresja harmoniczna sin/cos)",   "10b_model2_fit.png", "10b")
+plot_fit(fit3, fc3, "Model 3 (Holt-Winters mul.)",              "11a_model3_fit.png", "11a")
+plot_fit(fit4, fc4, f"Model 4 SARIMA{best_order}x{best_seasonal}", "11b_model4_fit.png", "11b")
+
+# Reszty modelu 1 i 2
+for nr, (resid, name, fname) in enumerate([
+    (y_train.values - fit1.values, "Model 1", "13_resid_m1.png"),
+    (y_train.values - fit2.values, "Model 2", "14_resid_m2.png"),
+    (y_train.values - fit3.values, "Model 3", "15_resid_m3.png"),
+]):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
+    axes[0].plot(y_train.index, resid, color="#7f8c8d"); axes[0].axhline(0, color="red", lw=.7)
+    axes[0].set_title(f"Reszty {name}"); axes[0].grid(alpha=.3)
+    axes[1].hist(resid, bins=20, color="#7f8c8d", edgecolor="black")
+    axes[1].set_title(f"Histogram reszt {name}"); axes[1].grid(alpha=.3)
+    fig.tight_layout(); fig.savefig(FIG / fname); plt.close(fig)
+
+# Wykres porownawczy prognoz wszystkich modeli na zbiorze testowym
+fig, ax = plt.subplots(figsize=(10, 4.5))
+ax.plot(y_test.index, y_test.values, "ko-", label="rzeczywiste", lw=1.5)
+ax.plot(fc1.index, fc1.values, "s--", label="Model 1", color="#2980b9")
+ax.plot(fc2.index, fc2.values, "^--", label="Model 2", color="#16a085")
+ax.plot(fc3.index, fc3.values, "v--", label="Model 3 (HW)", color="#8e44ad")
+ax.plot(fc4.index, fc4.values, "d--", label=f"Model 4 SARIMA", color="#c0392b")
+ax.set_title("Rys. 16. Porownanie prognoz modeli na zbiorze testowym (2024)")
+ax.set_xlabel("Czas"); ax.set_ylabel("Indeks (2021=100)")
+ax.legend(); ax.grid(alpha=.3); fig.tight_layout()
+fig.savefig(FIG / "16_porownanie_prognoz.png"); plt.close(fig)
+
+# ---------------------------------------------------------------------------
+# 10. Metryki MAE/RMSE/MAPE i tabela porownawcza
+# ---------------------------------------------------------------------------
+def metrics(real, pred):
+    e = real - pred
+    return {
+        "MAE":  float(np.mean(np.abs(e))),
+        "RMSE": float(np.sqrt(np.mean(e**2))),
+        "MAPE_%": float(np.mean(np.abs(e / real)) * 100),
+    }
+
+results = pd.DataFrame({
+    "Model 1 (regresja + 0-1)":           metrics(y_test, fc1),
+    "Model 2 (sin/cos K=2)":              metrics(y_test, fc2),
+    "Model 3 (Holt-Winters)":             metrics(y_test, fc3),
+    f"Model 4 SARIMA{best_order}x{best_seasonal}": metrics(y_test, fc4),
+}).T.round(3)
+results.index.name = "Model"
+results.to_csv(OUT / "metryki_prognoz.csv")
+print(results)
+
+# Prognozy na wykresie + porownanie z y_test do tabeli szczegolowej
+detail = pd.DataFrame({
+    "rzeczywiste": y_test.values,
+    "Model_1":     fc1.values,
+    "Model_2":     fc2.values,
+    "Model_3":     fc3.values,
+    "Model_4":     fc4.values,
+}, index=y_test.index).round(2)
+detail.to_csv(OUT / "prognozy_szczegolowe.csv")
+
+# Zapis konfiguracji do JSON (najlepszy SARIMA, parametry, etc.)
+cfg = {
+    "best_sarima_order":    list(best_order),
+    "best_sarima_seasonal": list(best_seasonal),
+    "best_sarima_aic":      float(best_aic),
+    "n_train": len(y_train),
+    "n_test":  len(y_test),
+    "horizon": H,
+    "data_range": [str(y.index[0].date()), str(y.index[-1].date())],
+    "metryki":  results.to_dict(),
+}
+with open(OUT / "config.json", "w") as f:
+    json.dump(cfg, f, indent=2)
+
+print("\nZapisano do:", OUT)
+print("Wykresy w:",     FIG)
+print("Najlepszy SARIMA:", best_order, "x", best_seasonal, "AIC=%.2f" % best_aic)

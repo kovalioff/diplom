@@ -1,0 +1,17 @@
+{
+  "projekt": "Modelowanie i prognozowanie szeregów czasowych ze zmiennością cykliczną",
+  "dane": {
+    "plik": "dane.csv",
+    "zakres": "2010-01-01..2024-12-01",
+    "liczba_obserwacji": 180,
+    "czestotliwosc": "miesięczna",
+    "zrodlo": "Eurostat sts_trtu_m, geo=PL, indic_bt=VOL_SLS, nace_r2=G47, s_adj=NSA, unit=I21",
+    "data_pobrania": "2026-04-26"
+  },
+  "podzial": {
+    "trening": "2010-01..2023-12 (168 obserwacji)",
+    "test": "2024-01..2024-12 (12 obserwacji)"
+  },
+  "model_sarima": "SARIMA(1,1,2)x(1,1,1,12), AIC=665.704",
+  "uwaga": "Plik opisuje konfigurację artefaktów po korekcie nazw plików wynikowych."
+}

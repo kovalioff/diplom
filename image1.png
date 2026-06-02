@@ -1,0 +1,35 @@
+# Pakiet LaTeX - sprawozdanie_projektu_specjalnosciowego
+
+## Zawartosc
+
+| Plik | Opis |
+| --- | --- |
+| `sprawozdanie_projektu_specjalnosciowego.pdf` | **Finalny PDF** (24 strony, A4, Times) |
+| `projekt_specjalnosciowy.tex` | Zrodlo LaTeX (xelatex) |
+| `media/` | 16 wykresow PNG referencjonowanych przez `\includegraphics` |
+
+## Kompilacja
+
+Wymagania: TeX Live z pakietami `texlive-xetex`, `texlive-latex-extra`,
+`texlive-fonts-recommended`, `texlive-lang-european`, `texlive-science`.
+
+```
+xelatex projekt_specjalnosciowy.tex
+xelatex projekt_specjalnosciowy.tex   # drugi przebieg dla TOC i odsylaczy
+```
+
+albo:
+
+```
+latexmk -xelatex projekt_specjalnosciowy.tex
+```
+
+## Format wzorow
+
+Wszystkie wzory matematyczne sa zapisane w standardowym LaTeX-u:
+- inline: `\(...)`,
+- blokowo: `\[...\]`,
+- z pakietow: `amsmath`, `amssymb`, `mathtools`, `unicode-math`.
+
+Wsparcie polskich znakow zapewnia `polyglossia` z `\setdefaultlanguage{polish}`
+i czcionki `TeX Gyre Termes` (Times New Roman-podobne) w wariancie unicode.

@@ -1,0 +1,7 @@
+parametr,wartosc
+alfa,0.4652
+beta,0.0
+gamma,0.0
+l_0,65.3541
+b_0,0.2986
+AIC,293.026
