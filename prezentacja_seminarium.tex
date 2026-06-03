@@ -1,0 +1,272 @@
+% !TeX program = xelatex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage[polish]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{polish}
+  \setsansfont{TeX Gyre Heros}
+  \setmainfont{TeX Gyre Termes}
+\fi
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+
+\definecolor{projectblue}{RGB}{28,73,120}
+\definecolor{projectgreen}{RGB}{30,120,75}
+\setbeamercolor{structure}{fg=projectblue}
+\setbeamercolor{alerted text}{fg=projectgreen}
+
+\title[Szeregi czasowe ze zmiennością cykliczną]{Modelowanie i prognozowanie szeregów czasowych\\ze zmiennością cykliczną}
+\subtitle{Prezentacja na seminarium specjalnościowym}
+\author[M. Kavaliou, U. Belmach]{Mikita Kavaliou \and Uladzislau Belmach}
+\institute{Matematyka, studia I stopnia\\Opiekun: dr inż. Krzysztof Świetlik}
+\date{Gdańsk, 2026}
+
+\newcommand{\modelone}{regresja trendu + zmienne sezonowe 0--1}
+\newcommand{\sarima}{SARIMA(1,1,2)(1,1,1)$_{12}$}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Cel wystąpienia}
+  Zgodnie z zasadami zaliczania projektu specjalnościowego zespół powinien krótko przedstawić:
+  \begin{itemize}
+    \item zadania do wykonania,
+    \item uzyskane wyniki,
+    \item możliwe zastosowania rezultatów.
+  \end{itemize}
+
+  \vspace{0.4cm}
+  \begin{block}{Temat projektu}
+    Porównanie metod prognozowania miesięcznego indeksu wolumenu sprzedaży detalicznej w Polsce
+    przy obecności trendu i silnej sezonowości rocznej.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Dane wykorzystane w projekcie}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Źródło: Eurostat, zbiór \texttt{sts\_trtu\_m}.
+        \item Kraj: Polska, sekcja G47 według NACE Rev. 2.
+        \item Dane niewyrównane sezonowo, indeks wolumenu sprzedaży.
+        \item Okres: styczeń 2010 -- grudzień 2024.
+        \item Liczba obserwacji: 180 miesięcy.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{table}
+        \centering
+        \small
+        \begin{tabular}{lr}
+          \toprule
+          Statystyka & Wartość\\
+          \midrule
+          Średnia & 82{,}795\\
+          Mediana & 79{,}800\\
+          Odch. std. & 17{,}886\\
+          Minimum & 53{,}700\\
+          Maksimum & 125{,}700\\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Zadania do wykonania}
+  \begin{enumerate}
+    \item Pozyskać i uporządkować miesięczny szereg czasowy.
+    \item Opisać strukturę szeregu: trend, sezonowość, obserwacje nietypowe.
+    \item Sprawdzić stacjonarność testami ADF i KPSS.
+    \item Oszacować cztery konkurencyjne modele prognostyczne.
+    \item Wyznaczyć prognozy ex-post dla roku 2024.
+    \item Porównać modele za pomocą MAE, RMSE i MAPE.
+    \item Sformułować wnioski metodyczne i praktyczne.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Charakterystyka szeregu}
+  \begin{itemize}
+    \item Szereg ma \alert{długookresowy trend rosnący}: poziom sprzedaży w latach 2021--2024 jest wyraźnie wyższy niż w pierwszej części próby.
+    \item Widoczna jest \alert{sezonowość roczna}: powtarzalny układ miesięcy w każdym roku.
+    \item Najwyższe wartości występują zwykle w grudniu, a najniższe w styczniu lub lutym.
+    \item Kwiecień 2020 r. wyróżnia się jako zaburzenie związane z pandemią COVID-19.
+    \item Amplituda wahań rośnie wraz z poziomem szeregu, dlatego sezonowość ma charakter zbliżony do multiplikatywnego.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Modele porównane w projekcie}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{p{0.18\textwidth}p{0.46\textwidth}p{0.25\textwidth}}
+      \toprule
+      Model & Idea & Rola w porównaniu\\
+      \midrule
+      Model 1 & \modelone & Prosty model deterministyczny\\
+      Model 2 & regresja harmoniczna z funkcjami sin/cos, $K=2$ & Kompaktowy opis sezonowości\\
+      Model 3 & Holt--Winters: trend addytywny, sezonowość multiplikatywna & Klasyczne wygładzanie wykładnicze\\
+      Model 4 & \sarima & Model stochastyczny z różnicowaniem sezonowym\\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{Stacjonarność i dobór SARIMA}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Wynik dla szeregu oryginalnego}
+        \begin{itemize}
+          \item ADF: $p=0{,}9435$ -- brak podstaw do odrzucenia niestacjonarności.
+          \item KPSS: $p=0{,}01$ -- odrzucenie stacjonarności.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{block}{Po różnicowaniu}
+        Dla $\Delta\Delta_{12}y_t$:
+        \begin{itemize}
+          \item ADF: $p=0{,}0059$,
+          \item KPSS: $p>0{,}10$.
+        \end{itemize}
+        To uzasadnia $d=1$ i $D=1$.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.25cm}
+  Przeszukanie siatki $p,q\in\{0,1,2\}$ oraz $P,Q\in\{0,1\}$ wskazało model
+  \alert{\sarima} z AIC = 665{,}704.
+\end{frame}
+
+\begin{frame}{Podział próby i sposób oceny}
+  \begin{itemize}
+    \item Zbiór treningowy: 2010-01 -- 2023-12, czyli 168 obserwacji.
+    \item Zbiór testowy: 2024-01 -- 2024-12, czyli 12 obserwacji.
+    \item Dla każdego modelu wyznaczono prognozę ex-post na ten sam horyzont.
+  \end{itemize}
+
+  \vspace{0.3cm}
+  \begin{block}{Miary błędów}
+    \[
+      MAE=\frac{1}{h}\sum |y_t-\widehat y_t|,\qquad
+      RMSE=\sqrt{\frac{1}{h}\sum (y_t-\widehat y_t)^2},\qquad
+      MAPE=\frac{100\%}{h}\sum \left|\frac{y_t-\widehat y_t}{y_t}\right|.
+    \]
+  \end{block}
+\end{frame}
+
+\begin{frame}{Główne wyniki porównania}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{lrrr}
+      \toprule
+      Model & MAE & RMSE & MAPE [\%]\\
+      \midrule
+      \textbf{Model 1: regresja + 0--1} & \textbf{2{,}048} & \textbf{2{,}564} & \textbf{1{,}922}\\
+      Model 2: sin/cos $K=2$ & 4{,}759 & 5{,}695 & 4{,}440\\
+      Model 3: Holt--Winters & 2{,}804 & 3{,}410 & 2{,}584\\
+      Model 4: \sarima & 2{,}559 & 3{,}104 & 2{,}378\\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+
+  \vspace{0.25cm}
+  Najniższy błąd prognozy uzyskał model regresji z sezonowymi zmiennymi zero-jedynkowymi.
+  Wśród modeli stochastycznych najlepszy był model SARIMA.
+\end{frame}
+
+\begin{frame}{Jak interpretować wyniki?}
+  \begin{itemize}
+    \item Rok testowy 2024 miał regularny wzorzec sezonowy i prawie liniowy trend, co sprzyjało prostemu modelowi deterministycznemu.
+    \item Model harmoniczny z dwiema harmonicznymi był zbyt mało elastyczny, aby dobrze odtworzyć silny skok grudniowy.
+    \item Holt--Winters dał wynik pośredni: dobrze wykorzystał stabilną sezonowość, ale nie był najlepszy w krótkim horyzoncie testowym.
+    \item SARIMA osiągnęła dobrą dokładność, lecz test Ljunga--Boxa wskazał resztową autokorelację na opóźnieniach 12 i 24.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Wnioski merytoryczne}
+  \begin{enumerate}
+    \item Polski handel detaliczny w analizowanym okresie wykazuje silny wzrost długookresowy.
+    \item Sezonowość roczna jest stabilna: grudzień wyraźnie podnosi indeks, a początek roku go obniża.
+    \item Pandemia COVID-19 jest widoczna jako zaburzenie jednorazowe, a nie regularny cykl.
+    \item Dla krótkookresowych prognoz przy stabilnej sezonowości proste modele regresyjne mogą być bardzo konkurencyjne.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Możliwe zastosowania}
+  \begin{itemize}
+    \item Planowanie sprzedaży detalicznej w ujęciu miesięcznym.
+    \item Zarządzanie zapasami i logistyką w okresach sezonowych.
+    \item Planowanie zatrudnienia w miesiącach o wysokim popycie.
+    \item Wczesne wykrywanie odchyleń od typowego profilu sezonowego.
+    \item Wsparcie analiz makroekonomicznych i budżetowych.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ograniczenia i dalszy rozwój}
+  \begin{itemize}
+    \item Uwzględniono tylko jeden szereg czasowy i jeden rok testowy.
+    \item Modele nie zawierały zmiennych interwencyjnych dla pandemii.
+    \item Nie użyto dodatkowych regresorów makroekonomicznych, np. nastrojów konsumentów, stóp procentowych lub kursów walut.
+    \item Naturalnym rozszerzeniem jest model SARIMAX z regresorami egzogenicznymi oraz walidacja krocząca.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Podział pracy w zespole}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Mikita Kavaliou}
+        \begin{itemize}
+          \item pozyskanie danych,
+          \item testy ADF/KPSS,
+          \item model SARIMA i dobór AIC,
+          \item wykresy, tabele i redakcja raportu.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Uladzislau Belmach}
+        \begin{itemize}
+          \item opis metod modelowania,
+          \item dekompozycja i modele 1--3,
+          \item prognozy ex-post,
+          \item metryki MAE/RMSE/MAPE i redakcja raportu.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Podsumowanie}
+  \begin{block}{Najważniejszy wynik}
+    W badanym horyzoncie najlepszą dokładność uzyskała regresja trendu z sezonowymi zmiennymi 0--1:
+    \[
+      MAPE = 1{,}922\%.
+    \]
+  \end{block}
+
+  \vspace{0.25cm}
+  Projekt pokazuje, że przy stabilnej sezonowości klasyczne modele mogą być skutecznym narzędziem
+  krótkookresowego prognozowania i praktycznego planowania.
+\end{frame}
+
+\end{document}
